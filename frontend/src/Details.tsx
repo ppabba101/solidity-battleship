@@ -8,7 +8,7 @@ import gates from './artifacts/gates.json';
 import { type Entry, type View, YOU } from './game/match.ts';
 
 const n = (x: number) => x.toLocaleString('en');
-const ms = (x: number) => `${n(Math.max(1, Math.round(x)))} ms`;
+const ms = (x: number) => `${n(Math.max(1, Math.round(x)))}\u00a0ms`;
 
 export function Log({ entries, everything }: { entries: Entry[]; everything: boolean }) {
   if (!entries.length) return null;
@@ -101,7 +101,7 @@ export function Machinery({ view }: { view: View }) {
       <Part title="What the contract stores">
         <p className="soft">
           This is all of it, and on a real chain anyone could read it. fired and hits have one bit for each square of that player&rsquo;s
-          board, with A1 as the lowest bit.
+          board, with A1 as the lowest bit. hitCount is how many hits a player has scored.
         </p>
         <Pairs rows={view.record} />
       </Part>
