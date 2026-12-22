@@ -14,8 +14,9 @@ React UI  ─▶  bb.js prover  ─▶  Noir circuit
     └──────▶ viem ──▶ Solidity verifier ──▶ BattleshipGame ──▶ Anvil
 ```
 
-- `contracts/` — Foundry project with `BattleshipGame.sol` plus stubbed
-  Noir-generated `BoardValidityVerifier` and `ShotResponseVerifier`.
+- `contracts/` — Foundry project with `BattleshipGame.sol` plus the
+  Noir-generated `BoardValidityVerifier` and `ShotResponseVerifier`, and a
+  `MockVerifier` for demo mode.
 - `frontend/` — Vite + React + Tailwind + shadcn/ui + framer-motion. Uses
   viem burner wallets against Anvil.
 - `circuits/` — Noir circuits for board validity and shot response (see
@@ -58,10 +59,13 @@ Then open <http://localhost:5173>.
 
 ## Notes
 
-- Proofs are currently stubbed out (always-true verifiers + mock `bb.js`
-  prover in `frontend/src/lib/prover.ts`). Regenerate real Noir artifacts and
-  drop in the compiled verifiers per `circuits/README.md` to get end-to-end
-  soundness.
+- Proving was too heavy to run in the browser with WASM, so there are two modes:
+  - **Real proofs** (`scripts/demo-real.sh`): a local Node process,
+    `scripts/prove-sidecar.mjs`, makes the proofs and the generated Solidity
+    verifiers check them. Compile the circuits first, per `circuits/README.md`.
+  - **Fast demo** (`scripts/demo-fast.sh`): the proofs are stubbed out. The
+    frontend sends placeholder proofs and `MockVerifier` accepts any of them, so
+    this mode shows the game but does not stop a cheater.
 - Sound effects in `frontend/public/sfx/` are placeholders — swap in your own
   `.wav`/`.mp3` files with the same names.
 - Burner keys are the deterministic Anvil test accounts. Do **not** reuse
