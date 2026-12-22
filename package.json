@@ -1,19 +1,14 @@
 {
   "name": "solidity-battleship",
   "private": true,
-  "version": "0.1.0",
-  "workspaces": [
-    "frontend"
-  ],
+  "type": "module",
+  "workspaces": ["frontend"],
   "scripts": {
-    "local-chain": "anvil --disable-code-size-limit",
-    "contracts:test": "forge test -C contracts",
-    "deploy-local": "forge script script/Deploy.s.sol:Deploy --rpc-url http://127.0.0.1:8545 --broadcast --disable-code-size-limit -C contracts",
-    "frontend:dev": "npm run dev --workspace frontend",
-    "demo": "node scripts/demo.mjs",
-    "demo:headless": "node scripts/demo-headless.mjs"
-  },
-  "devDependencies": {
-    "playwright": "^1.59.1"
+    "dev": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "preview": "npm run preview -w frontend",
+    "test": "npm test -w frontend",
+    "circuits": "cd circuits && nargo compile && cd .. && node scripts/generate-verifiers.mjs && npm run artifacts",
+    "artifacts": "forge build --root contracts --skip test && node scripts/export-artifacts.mjs"
   }
 }
