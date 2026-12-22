@@ -4,68 +4,50 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   contracts:
-    name: Forge Build & Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test
+        working-directory: contracts
 
-      - name: Install Foundry
-        uses: foundry-rs/foundry-toolchain@v1
-
-      - name: Build contracts
-        run: cd contracts && forge build
-
-      - name: Test contracts
-        run: cd contracts && forge test -vv
-
-  frontend:
-    name: Frontend Build
+  game:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
 
-      - name: Install dependencies
-        run: cd frontend && npm ci
-
-      - name: Build
-        run: cd frontend && npm run build
-
-  presentation:
-    name: Generate Presentation
+  # Rebuilds everything that is generated, and fails if the committed copies are out of date.
+  circuits:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-
-      - name: Install python-pptx
-        run: pip install python-pptx
-
-      - name: Generate presentation
-        run: python3 presentation/generate.py
-
-      - name: Upload presentation artifact
-        uses: actions/upload-artifact@v4
+          submodules: recursive
+      - uses: actions/setup-node@v4
         with:
-          name: battleship-presentation
-          path: presentation/*.pptx
-          if-no-files-found: warn
-
-  # TODO: Add Noir/circuit job once nargo/bb toolchain install is stable.
-  # Reference: https://noir-lang.org/docs/getting_started/installation
+          node-version: 22
+          cache: npm
+      - uses: noir-lang/noirup@v0.1.4
+        with:
+          toolchain: 1.0.0-beta.20
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: npm ci
+      - run: nargo test
+        working-directory: circuits
+      - run: npm run circuits
+      - run: git diff --exit-code

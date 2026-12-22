@@ -1,14 +1,19 @@
 {
   "compilerOptions": {
-    "target": "ES2021",
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
     "module": "ESNext",
-    "lib": ["ES2021", "DOM"],
+    "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "strict": true,
-    "moduleResolution": "Bundler",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "types": ["vite/client"]
   },
   "include": ["src"]
 }

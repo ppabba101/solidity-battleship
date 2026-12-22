@@ -1,37 +1,20 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-import wasm from "vite-plugin-wasm";
-import topLevelAwait from "vite-plugin-top-level-await";
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+// These two headers let the page share memory between threads, which makes proving about twice as fast.
+// Without them the game still works, on one thread.
+const headers = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp',
+};
 
 export default defineConfig({
-  plugins: [react(), wasm(), topLevelAwait()],
-  optimizeDeps: {
-    exclude: ["@noir-lang/noir_js", "@aztec/bb.js"],
-  },
-  server: {
-    fs: {
-      // Allow importing the compiled circuit artifacts that live outside
-      // the frontend workspace.
-      allow: [".."],
-    },
-    // COOP + COEP unlock SharedArrayBuffer, which lets @aztec/bb.js load its
-    // multi-threaded wasm build instead of silently falling back to single-
-    // threaded. Without these headers, crossOriginIsolated === false and the
-    // prover pins to one thread no matter what `Barretenberg.new({ threads })`
-    // asks for. With them, browser proving drops from ~30–60s to ~4–8s on a
-    // multi-core machine.
-    headers: {
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "require-corp",
-    },
-  },
-  preview: {
-    headers: {
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "require-corp",
-    },
-  },
-  worker: {
-    format: "es",
-  },
+  base: './',
+  plugins: [react()],
+  server: { headers },
+  preview: { headers },
+  worker: { format: 'es' },
+  build: { target: 'es2022', chunkSizeWarningLimit: 6000 }, // the prover is one large WASM file
+  // bb.js finds its own workers by URL, which bundling it ahead of time would break.
+  optimizeDeps: { exclude: ['@aztec/bb.js', '@noir-lang/noir_js', '@noir-lang/acvm_js', '@noir-lang/noirc_abi'], include: ['@aztec/bb.js > pako'] },
 });

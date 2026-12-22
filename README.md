@@ -1,73 +1,81 @@
-# Battleship.zk
+# Battleship, refereed by a contract
 
-Two-player hot-seat Battleship where every board is committed on-chain, every
-board is proven legal with a zero-knowledge proof, and every shot response is
-proven against the committed board. No trust, no peeking, no "empty board"
-cheat.
+Online Battleship has a trust problem: when you fire at a square, all you get back is the other player's word. The usual fix is a server that knows both boards. Here the referee is a Solidity contract, which can't keep a secret because everything it stores is public. So it never sees a board. Each player commits to a hidden one, and sends a zero-knowledge proof with every answer.
 
-## Architecture
+You play against a bot in your browser, and can try to cheat it. The proofs are real and are made on your machine in about 0.3 seconds each on a recent laptop. The contract is the compiled Solidity from this repository, running on an Ethereum virtual machine inside the page, so there is no wallet, node or testnet to set up.
 
-```
-React UI  ─▶  bb.js prover  ─▶  Noir circuit
-    │                             │
-    │                             ▼
-    └──────▶ viem ──▶ Solidity verifier ──▶ BattleshipGame ──▶ Anvil
-```
+![A game in progress. The player tried to call a miss a hit, and the contract refused it.](docs/game.png)
 
-- `contracts/` — Foundry project with `BattleshipGame.sol` plus stubbed
-  Noir-generated `BoardValidityVerifier` and `ShotResponseVerifier`.
-- `frontend/` — Vite + React + Tailwind + shadcn/ui + framer-motion. Uses
-  viem burner wallets against Anvil.
-- `circuits/` — Noir circuits for board validity and shot response (see
-  `circuits/README.md` for regeneration).
-- `presentation/battleship-zk-demo.pptx` — deck walking through the design.
+## Run it
 
-## Run the demo
+You need Node 22.
 
-**Terminal 1 — local chain**
-
-```
-anvil
-```
-
-**Terminal 2 — deploy + run UI**
-
-```
-cd frontend
-./scripts/deploy-local.sh          # deploys verifiers + BattleshipGame, writes .env.local
+```bash
+git clone https://github.com/ppabba101/solidity-battleship
+cd solidity-battleship
+npm install
 npm run dev
 ```
 
-Then open <http://localhost:5173>.
+The **Detail** control sets how much of the machinery you see. *Game* is just the boards. *Explained* says what happened at each move. *Everything* opens up the proofs, transactions, gas, contract storage and source.
 
-### What to click
+## How a game goes
 
-- **Placement**: drag each ship onto the grid (press `R` to rotate). When all
-  five ships are placed, hit **Ready**. The UI proves board legality in zk,
-  then calls `createGame` (Player 1 only) and `commitBoard` on-chain.
-- **Hand off**: control swaps to Player 2 so they can place and commit too.
-- **Battle**: click a cell on *Enemy Waters* to fire. The UI submits
-  `fireShot` as the shooter, then proves hit/miss against the opponent's
-  stored board, then submits `respondShot` as the opponent burner.
-- **Turn rule**: a **hit** keeps your turn, a **miss** flips the active
-  player. The "Switch Player" button in the status bar is still there for
-  manual override.
-- **Crypto log** on the right streams every proof + every chain event
-  (`ShotFired`, `ShotResponded`, `GameWon`).
-- 17 hits wins. On `GameWon` the UI drops confetti and the win screen.
+1. **Open and join.** Both players pay the same stake.
+2. **Commit.** Each player hashes their board with a random salt and sends the hash, along with a proof that the board behind it holds a legal fleet. From here on, neither can move a ship.
+3. **Fire.** The contract writes the square down and waits for an answer.
+4. **Answer.** The defender sends hit or miss, the ship it sank if any, and a proof that this is true of the committed board. A hit earns another shot.
+5. **Win.** The first to hit all 17 squares can withdraw both stakes. A player who stops answering loses when the clock runs out.
 
-## Notes
+The contract fills in what each proof is checked against from its own record: the commitment, the square, and the earlier hits. A true proof about some other square, turn or board is therefore no use.
 
-- Proofs are currently stubbed out (always-true verifiers + mock `bb.js`
-  prover in `frontend/src/lib/prover.ts`). Regenerate real Noir artifacts and
-  drop in the compiled verifiers per `circuits/README.md` to get end-to-end
-  soundness.
-- Sound effects in `frontend/public/sfx/` are placeholders — swap in your own
-  `.wav`/`.mp3` files with the same names.
-- Burner keys are the deterministic Anvil test accounts. Do **not** reuse
-  them anywhere real.
+| Cheat | What stops it |
+| --- | --- |
+| Commit an empty board, or one with overlapping ships | No proof exists. The circuit places all five ships itself. |
+| Call a hit a miss | No proof exists, and the true proof doesn't fit the false answer. |
+| Move a ship | The moved board doesn't match the commitment. |
+| Reuse an old proof | It doesn't match the contract's record of this shot. |
+| Hide a sinking | The proof covers which ship sank. |
+| Stop answering | The clock. |
 
-## Slide deck
+## What's here
 
-See [`presentation/battleship-zk-demo.pptx`](presentation/battleship-zk-demo.pptx)
-for the walkthrough deck.
+```
+circuits/     Noir. fleet is the rules, board_validity and shot_response are the two proofs.
+contracts/    Foundry. Battleship.sol is the game. The verifiers are generated from the circuits.
+frontend/     React. src/game is the whole match, and runs without the page.
+scripts/      Regenerates the verifiers, the browser's artifacts and the test fixtures.
+```
+
+## Tests
+
+```bash
+npm test                             # whole games and every cheat, with real proofs
+cd contracts && forge test           # after: git submodule update --init
+cd circuits && nargo test
+```
+
+`Money.t.sol` plays random games between three players, thousands of moves at a time. After every move it checks that each wei in the contract belongs to an unfinished game or to a named player, and that the players could still get all of it out.
+
+## Changing the circuits
+
+You need Noir 1.0.0-beta.20 and Foundry. This recompiles the circuits, regenerates the verifiers and exports what the page uses:
+
+```bash
+npm run circuits
+node scripts/make-fixtures.mjs       # new proofs for the Foundry tests
+```
+
+## Hosting it
+
+`npm run build` makes a static site in `frontend/dist`. Any static host works. One that can send the two headers in `vercel.json` lets the prover use several threads, which makes it about twice as fast.
+
+## Limits
+
+The contract has not been audited, so don't put real money in it. On a chain, checking one proof costs about 2.3 million gas.
+
+The first version was a two-player game with wallets on Base Sepolia, and is kept at the tag [`wallet-version`](https://github.com/ppabba101/solidity-battleship/tree/wallet-version). The contract here handles stakes more safely, so use this one if you deploy.
+
+## License
+
+[MIT](LICENSE)

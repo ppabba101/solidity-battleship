@@ -1,0 +1,2 @@
+[workspace]
+members = ["fleet", "board_validity", "shot_response"]

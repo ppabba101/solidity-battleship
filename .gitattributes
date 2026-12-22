@@ -1,10 +1,9 @@
 # Normalize line endings
 * text=auto eol=lf
 
-# Language detection
-*.sol linguist-language=Solidity
+*.dat binary
 *.nr linguist-language=Rust
 
-# Binary files
-*.pptx binary
-*.mp3 binary
+# Generated
+contracts/src/verifiers/** linguist-generated
+frontend/src/artifacts/** linguist-generated

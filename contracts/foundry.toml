@@ -1,21 +1,12 @@
 [profile.default]
-src = "src"
-out = "out"
-libs = ["lib"]
-test = "test"
-script = "script"
 solc = "0.8.27"
-via_ir = false
 optimizer = true
-optimizer_runs = 1
-ffi = false
-
-remappings = [
-    "@openzeppelin/=lib/openzeppelin-contracts/",
-    "openzeppelin-contracts/=lib/openzeppelin-contracts/",
-]
+bytecode_hash = "none" # so that the same source always gives the same bytecode
+optimizer_runs = 1 # the generated verifiers only fit in 24 KB when optimised for size
+fs_permissions = [{ access = "read", path = "./test/fixtures" }]
+ignored_warnings_from = ["src/verifiers"]
 
 [invariant]
 runs = 256
 depth = 64
-fail_on_revert = false
+fail_on_revert = true
