@@ -2,7 +2,7 @@
 
 Online Battleship has a trust problem: when you fire at a square, all you get back is the other player's word. The usual fix is a server that knows both boards. Here the referee is a Solidity contract, which can't keep a secret because everything it stores is public. So it never sees a board. Each player commits to a hidden one, and sends a zero-knowledge proof with every answer.
 
-You play against a bot in your browser, and can try to cheat it. The proofs are real and are made on your machine in about 0.3 seconds each on a recent laptop. The contract is the compiled Solidity from this repository, running on an Ethereum virtual machine inside the page, so there is no wallet, node or testnet to set up.
+[Play it here](https://www.pranavpabba.com/play/battleship). You're up against a bot in your browser, and can try to cheat it. The proofs are real and are made on your machine in about 0.3 seconds each on a recent laptop. The contract is the compiled Solidity from this repository, running on an Ethereum virtual machine inside the page, so there is no wallet, node or testnet to set up.
 
 ![A game in progress. The player tried to call a miss a hit, and the contract refused it.](docs/game.png)
 
