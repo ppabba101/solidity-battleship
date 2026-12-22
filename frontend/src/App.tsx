@@ -90,20 +90,22 @@ export function App() {
   return (
     <main>
       <header>
-        <h1>Battleship</h1>
+        <div className="top">
+          <h1>Battleship</h1>
+          <fieldset className="levels">
+            <legend>Detail</legend>
+            {LEVELS.map((name, i) => (
+              <label key={name}>
+                <input type="radio" name="detail" checked={level === i} onChange={() => (setLevel(i), localStorage.setItem('detail', String(i)))} />
+                {name}
+              </label>
+            ))}
+          </fieldset>
+        </div>
         <p>
           A smart contract referees this game, and it never sees a board. Each player commits to a hidden one, then proves that every
           answer is true of it. Try to get a lie past it.
         </p>
-        <fieldset className="levels">
-          <legend>Detail</legend>
-          {LEVELS.map((name, i) => (
-            <label key={name}>
-              <input type="radio" name="detail" checked={level === i} onChange={() => (setLevel(i), localStorage.setItem('detail', String(i)))} />
-              {name}
-            </label>
-          ))}
-        </fieldset>
       </header>
 
       {failure ? (
@@ -186,7 +188,7 @@ function prompt(view: View, ready: boolean): string {
     return ready ? 'Drag your ships to move them, and click one to turn it.' : 'Arrange your ships while the prover loads.';
   if (view.phase === 'over') {
     if (view.winner === YOU) return 'You won. The contract has awarded you both stakes.';
-    return view.pending !== null ? 'You ran out of time, so the contract gave the bot the win.' : 'The bot won. Its board is shown on the left.';
+    return view.pending !== null ? 'You ran out of time, so the contract gave the bot the win.' : 'The bot won. Its ships are showing now.';
   }
   if (view.turn === BOT) return `The bot fired at ${label(view.pending!)}. What do you tell the contract?`;
   const last = view.log.findLast((e) => e.ok);
@@ -206,8 +208,8 @@ function Choices({ view, fleet, onAnswer }: { view: View; fleet: Fleet; onAnswer
         <span>Or cheat:</span>
         <button onClick={() => onAnswer('lie')}>Say {hit ? 'miss' : 'hit'}</button>
         <button onClick={() => onAnswer('move')}>Move a ship</button>
-        {answered && <button onClick={() => onAnswer('replay')}>Reuse an old proof</button>}
-        <button onClick={() => onAnswer('forge')}>Alter the proof</button>
+        {answered && <button onClick={() => onAnswer('replay')}>Reuse old proof</button>}
+        <button onClick={() => onAnswer('forge')}>Alter proof</button>
         <button onClick={() => onAnswer('silence')}>Say nothing</button>
       </div>
     </div>
@@ -223,10 +225,10 @@ function Refusal({ entry }: { entry: Entry }) {
 }
 
 function explain({ what, why = '' }: Entry): string {
-  if (what.startsWith('Commit')) return `The check that failed says “${why}”. A fleet that breaks the rules has no proof, so it can’t be committed.`;
-  if (what.startsWith('Move')) return 'The board with the moved ship doesn’t match the one you committed to, so there is no proof to send.';
-  if (what.startsWith('Send the true proof')) return 'No proof of a false answer exists. You sent the proof of the true one instead, and it doesn’t fit what you said.';
-  if (what.startsWith('Send the proof from')) return 'That proof is about an earlier shot. The contract checks each one against the shot that is waiting now.';
+  if (what.startsWith('Commit')) return `The check “${why}” failed, so there is no proof that this fleet is legal.`;
+  if (what.startsWith('Move')) return 'The moved board doesn’t match your commitment, so there is no proof to send.';
+  if (what.startsWith('Send the true proof')) return 'A false answer has no proof. You sent the true one’s instead, and it didn’t fit.';
+  if (what.startsWith('Send the proof from')) return 'That proof is about an earlier shot, not the one that is waiting.';
   if (what.startsWith('Send a proof with')) return 'Change any part of a proof and it stops checking out.';
   return why;
 }

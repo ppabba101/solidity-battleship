@@ -59,7 +59,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Tall enough for the longest message and its buttons, so the boards stay put as the game goes on. */
-.status { min-height: 9.5rem; padding: 1.5rem 0 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.status { min-height: 8.75rem; padding: 1.25rem 0 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .refusal { margin-bottom: 0.25rem; }
 .refusal strong { color: var(--red); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
@@ -67,15 +67,21 @@ button:disabled { opacity: 0.45; cursor: default; }
 .cheats span { color: var(--soft); }
 
 .boards { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; }
-.board { display: block; width: 100%; }
+/* A ship over the edge shows for a little way past it. */
+.board { display: block; width: 100%; overflow: visible; clip-path: inset(0 -0.6rem -0.6rem 0); }
 .axis text { font-size: 0.36px; text-anchor: middle; fill: var(--soft); }
-.cell { fill: var(--paper); stroke: var(--rule); stroke-width: 0.03; outline-offset: -2px; }
+.cell { fill: var(--paper); stroke: var(--rule); stroke-width: 0.03; }
 .cell.open { cursor: crosshair; }
-@media (hover: hover) { .cell.open:hover { fill: var(--sunken); } }
-.cell.open:hover, .cell:focus-visible { stroke: var(--ink); }
+@media (hover: hover) { .cell.open:hover { fill: var(--rule); } }
+/* An outline here would be measured in squares, not pixels, so focus is drawn instead. */
+.board :focus { outline: none; }
+.ring { display: none; fill: none; stroke: var(--ink); stroke-width: 0.08; pointer-events: none; }
+.board:has(.cell:focus-visible) .ring { display: inline; }
 .ship { fill: var(--blue-soft); stroke: var(--blue); stroke-width: 0.05; pointer-events: none; }
 .ship.loose { pointer-events: auto; cursor: grab; touch-action: none; }
 .ship.loose:active { cursor: grabbing; }
+@media (hover: hover) { .ship.loose:hover { stroke-width: 0.08; } }
+.ship.loose:focus-visible { stroke: var(--ink); stroke-width: 0.08; }
 .ship.broken { fill: var(--red-soft); stroke: var(--red); }
 .ship.sunk { fill: var(--rule); stroke: var(--soft); }
 .marks { pointer-events: none; }
@@ -114,7 +120,8 @@ tr.no td { color: var(--red); }
 details code { display: block; }
 .long, pre { max-height: 24rem; overflow: auto; background: var(--sunken); padding: 0.6rem 0.75rem; margin: 0.4rem 0; }
 .long { max-height: 8rem; }
-.levels { border: 0; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: 0.875rem; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 2rem; }
+.levels { border: 0; padding: 0; margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0 1rem; font-size: 0.875rem; }
 .levels legend { float: left; color: var(--soft); padding: 0; }
 .levels label { display: flex; align-items: center; gap: 0.35rem; cursor: pointer; }
 .levels input { accent-color: var(--ink); margin: 0; }
@@ -125,7 +132,13 @@ footer { margin-top: 2.5rem; font-size: 0.875rem; }
   main { padding-top: 1.5rem; }
   .boards { grid-template-columns: 1fr; gap: 2rem; }
   .boards.placing section:last-child { order: -1; }
-  tbody th, thead th:first-child { width: 6.5rem; }
+  tbody th, thead th:first-child { width: 8.5rem; }
+  .log tbody th, .log thead th:first-child { width: 5.5rem; }
+  .cheats button { font-size: 0.875rem; padding: 0.35rem 0.6rem; }
 }
 
 strong { font-weight: 600; }
+
+@media (max-width: 60rem) {
+  .fleet { font-size: 0.8125rem; gap: 0 0.55rem; }
+}

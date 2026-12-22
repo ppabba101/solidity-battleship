@@ -74,6 +74,7 @@ export function Board({ name, fleet, fired = 0n, hits = 0n, pending = null, sunk
           return has(hits, s) ? <circle key={s} className="hit" {...at} r={0.27} /> : <circle key={s} className="miss" {...at} r={0.11} />;
         })}
       </g>
+      {onFire && <rect className="ring" x={col(cursor)} y={row(cursor)} width={1} height={1} />}
     </svg>
   );
 }
@@ -88,10 +89,11 @@ function Ships({ fleet, sunk, onArrange }: { fleet: Fleet; sunk: number[]; onArr
   const put = (i: number, ship: Ship) => onArrange?.(fleet.map((old, j) => (j === i ? ship : old)));
   // A ship may be left hanging off the edge or on top of another. Seeing the circuit refuse it is part of the game.
   const slide = (i: number, x: number, y: number) => put(i, { ...fleet[i], x: clamp(x, SIZE - 1), y: clamp(y, SIZE - 1) });
-  const turn = (i: number) => {
+  /** Turns a ship about its k-th square, so that square stays put unless the edge of the board is in the way. */
+  const turn = (i: number, k: number) => {
     const { x, y, down } = fleet[i];
     const room = SIZE - LENGTHS[i];
-    put(i, down ? { x: Math.min(x, room), y, down: false } : { x, y: Math.min(y, room), down: true });
+    put(i, down ? { x: clamp(x - k, room), y: y + k, down: false } : { x: x + k, y: clamp(y - k, room), down: true });
   };
 
   const where = (e: PointerEvent<SVGElement>) => {
@@ -127,14 +129,15 @@ function Ships({ fleet, sunk, onArrange }: { fleet: Fleet; sunk: number[]; onArr
           slide(i, x, y);
         },
         onPointerUp: () => {
-          if (drag.current && !drag.current.moved) turn(i);
+          const d = drag.current;
+          if (d && !d.moved) turn(i, clamp(Math.floor(ship.down ? d.dy : d.dx), LENGTHS[i] - 1));
           drag.current = null;
         },
         onPointerCancel: () => (drag.current = null),
         onKeyDown: (e: KeyboardEvent) => {
           const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
           if (step) slide(i, ship.x + step[0], ship.y + step[1]);
-          else if (e.key === 'Enter' || e.key === ' ') turn(i);
+          else if (e.key === 'Enter' || e.key === ' ') turn(i, Math.floor((LENGTHS[i] - 1) / 2));
           else return;
           e.preventDefault();
         },
